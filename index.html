@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>TEMPLE RELIC — Ancient Escape</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="runner-canvas"></canvas>
+
+    <!-- Minimal Transparent Gameplay HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top-Left: Coins + Gems + Power-Ups -->
+      <div class="hud-left">
+        <div class="hud-currency-row">
+          <div class="hud-pill coin-hud" title="Coins">
+            <span class="ico-coin">🪙</span>
+            <span id="hud-coins" class="hud-num">0</span>
+          </div>
+          <div class="hud-pill gem-hud" title="Gems">
+            <span class="ico-gem">💎</span>
+            <span id="hud-gems" class="hud-num">0</span>
+          </div>
+        </div>
+        <div id="hud-voice" class="voice-pill hidden">🎙 VOICE: LISTENING</div>
+        <div id="hud-powerups" class="powerup-badges"></div>
+      </div>
+
+      <!-- Top-Center: Distance + Score -->
+      <div class="hud-center">
+        <div class="hud-distance-box">
+          <div id="hud-distance" class="dist-main">0 m</div>
+          <div class="score-sub">SCORE <span id="hud-score">0</span> · <span id="hud-mult">1.0x</span></div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Quick Controls -->
+      <div class="hud-right">
+        <button id="btn-hud-settings" class="icon-btn" title="Settings">⚙</button>
+        <button id="btn-mute" class="icon-btn" title="Mute / Unmute [M]">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause [Esc]">⏸</button>
+      </div>
+
+      <div id="turn-hint" class="turn-hint hidden"></div>
+      <div id="finger-toast" class="finger-toast hidden"></div>
+      <div id="finger-dot" class="finger-dot hidden"></div>
+
+      <div id="cam-hud" class="cam-hud hidden">
+        <video id="hand-video" playsinline muted class="hidden"></video>
+        <canvas id="hand-preview" width="168" height="126"></canvas>
+        <div id="cam-status" class="cam-status">Initializing camera...</div>
+      </div>
+
+      <div id="stumble-vignette" class="stumble-vignette hidden"></div>
+    </div>
+
+    <!-- Main Menu: 3D Character Prominent in Center, Ancient Stone & Gold UI -->
+    <div id="menu-overlay" class="overlay menu-layout">
+      <div class="menu-top-bar">
+        <div class="menu-brand">
+          <div class="welcome-era">WELCOME TO BAIBHAV'S ERA</div>
+          <div class="eyebrow">LOST CIVILIZATION EXPEDITION</div>
+          <h1>TEMPLE RELIC</h1>
+        </div>
+        <div class="menu-wallet">
+          <span class="wallet-pill">🏆 <b id="menu-best">0</b></span>
+          <span class="wallet-pill">🪙 <b id="menu-bank">0</b></span>
+          <span class="wallet-pill">💎 <b id="menu-gems">0</b></span>
+        </div>
+      </div>
+
+      <div class="menu-bottom-dock">
+        <div class="quick-modes">
+          <button class="mode-chip" data-mode="camera">📷 Camera Hand</button>
+          <button class="mode-chip" data-mode="touch">👆 Trackpad / Touch</button>
+          <button class="mode-chip" data-mode="voice">🎙 Voice</button>
+          <button class="mode-chip" data-mode="all">⚡ All Sensors</button>
+        </div>
+
+        <button id="btn-play" class="play-hero-btn">▶ PLAY</button>
+
+        <div class="menu-nav-row">
+          <button id="btn-open-settings" class="nav-stone-btn">⚙ Settings</button>
+          <button id="btn-open-chars" class="nav-stone-btn">🧭 Characters</button>
+          <button id="btn-open-upgrades" class="nav-stone-btn">⚡ Upgrades</button>
+          <button id="btn-open-missions" class="nav-stone-btn">📜 Missions</button>
+          <button id="btn-open-board" class="nav-stone-btn">🏆 Leaderboard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">CONTROLS &amp; VISUALS</div>
+            <h2>SETTINGS</h2>
+          </div>
+          <button id="btn-close-settings" class="gold-btn">SAVE &amp; BACK</button>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-group">
+            <label for="set-control-mode">Control Input Mode</label>
+            <select id="set-control-mode">
+              <option value="camera">Camera Hand &amp; Finger Tracking (Webcam)</option>
+              <option value="touch">Trackpad / Touch + Keyboard</option>
+              <option value="voice">Voice Commands Only ("Up", "Down", "Left", "Right")</option>
+              <option value="all">All Sensors (Camera + Trackpad + Voice + Keys)</option>
+            </select>
+            <p class="setting-hint">Serve over http://127.0.0.1:8080 for Camera &amp; Microphone permissions.</p>
+          </div>
+          <div class="setting-group">
+            <label for="set-finger-mode">Trackpad / Touch Sensor Style</label>
+            <select id="set-finger-mode">
+              <option value="smart_sensor">Smart Finger &amp; Trackpad Sensor (No Click Needed)</option>
+              <option value="finger_follow">Continuous Finger Follow (Cursor X Steers + Flick)</option>
+              <option value="instant_swipe">Touch / Click-Drag Swipe Only</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label for="set-sensitivity">Sensor Sensitivity (<span id="lbl-sens">1.0x</span>)</label>
+            <input id="set-sensitivity" type="range" min="0.4" max="1.8" step="0.1" value="1.0" />
+          </div>
+          <div class="setting-group">
+            <label for="set-gfx-quality">Graphics Quality</label>
+            <select id="set-gfx-quality">
+              <option value="high">Ultra Temple (Waterfalls, Leaves, Shadows, Torch Sparks)</option>
+              <option value="standard">Balanced Performance</option>
+            </select>
+          </div>
+        </div>
+        <div id="voice-support-note" class="voice-note"></div>
+      </div>
+    </div>
+
+    <!-- Characters Modal -->
+    <div id="characters-overlay" class="overlay hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">EXPEDITION ROSTER</div>
+            <h2>CHARACTERS</h2>
+          </div>
+          <div class="menu-wallet">
+            <span class="wallet-pill">🪙 <b id="chars-bank">0</b></span>
+            <span class="wallet-pill">💎 <b id="chars-gems">0</b></span>
+          </div>
+        </div>
+        <div id="chars-grid" class="shop-grid"></div>
+        <div class="panel-footer">
+          <button id="btn-close-chars" class="gold-btn">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upgrades Modal -->
+    <div id="upgrades-overlay" class="overlay hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">ANCIENT ARTIFACTS</div>
+            <h2>UPGRADES</h2>
+          </div>
+          <span class="wallet-pill">🪙 <b id="upg-bank">0</b></span>
+        </div>
+        <div id="upgrades-grid" class="shop-grid"></div>
+        <div class="panel-footer">
+          <button id="btn-close-upgrades" class="gold-btn">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Missions Modal -->
+    <div id="missions-overlay" class="overlay hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">TEMPLE TRIALS</div>
+            <h2>MISSIONS</h2>
+          </div>
+          <button id="btn-close-missions" class="gold-btn">BACK</button>
+        </div>
+        <div id="missions-list" class="missions-stack"></div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Modal -->
+    <div id="leaderboard-overlay" class="overlay hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">HALL OF EXPLORERS</div>
+            <h2>LEADERBOARD</h2>
+          </div>
+          <button id="btn-close-board" class="gold-btn">BACK</button>
+        </div>
+        <div id="leaderboard-list" class="board-stack"></div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay (Semi-transparent over live world + current run stats) -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="panel small-panel">
+        <div class="eyebrow">EXPEDITION PAUSED</div>
+        <h2>PAUSE</h2>
+        <div class="summary-grid">
+          <div class="sum-box"><span>SCORE</span><b id="pause-score">0</b></div>
+          <div class="sum-box"><span>DISTANCE</span><b id="pause-dist">0 m</b></div>
+          <div class="sum-box"><span>COINS</span><b id="pause-coins">0</b></div>
+          <div class="sum-box"><span>GEMS</span><b id="pause-gems">0</b></div>
+        </div>
+        <div class="stack-actions">
+          <button id="btn-resume" class="gold-btn">RESUME</button>
+          <button id="btn-pause-settings" class="stone-btn">⚙ SETTINGS</button>
+          <button id="btn-restart-pause" class="stone-btn">RESTART</button>
+          <button id="btn-quit-menu" class="stone-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="panel small-panel">
+        <div class="eyebrow" id="death-reason">CAUGHT BY THE GUARDIAN</div>
+        <h2>RUN ENDED</h2>
+        <div class="summary-grid">
+          <div class="sum-box"><span>FINAL SCORE</span><b id="go-score">0</b></div>
+          <div class="sum-box"><span>DISTANCE</span><b id="go-dist">0 m</b></div>
+          <div class="sum-box"><span>COINS</span><b id="go-coins">+0</b></div>
+          <div class="sum-box"><span>BEST SCORE</span><b id="go-best">0</b></div>
+        </div>
+        <div id="go-gems-line" class="gems-earned hidden">💎 +0 Gems Collected</div>
+        <div id="new-record-badge" class="record-badge hidden">★ NEW TEMPLE RECORD ★</div>
+        <div class="stack-actions">
+          <button id="btn-retry" class="gold-btn">RESTART [Space / R]</button>
+          <button id="btn-go-menu" class="stone-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/renderer3d.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/hand_tracker.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
