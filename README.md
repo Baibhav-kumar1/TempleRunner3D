@@ -19,3 +19,7 @@ Open **`http://127.0.0.1:8080`** in **Google Chrome** or **Safari** (browsers bl
    - Say **`"up"`** (or `"jump"`), **`"down"`** (or `"lay"` / `"slide"`), **`"left"`**, or **`"right"`**.
 4. **⚡ All Sensors**
    - Enables Camera Hand + Trackpad/Touch + Voice + Keyboard simultaneously.
+
+---
+
+Made with Love By Baibhav Kumar
